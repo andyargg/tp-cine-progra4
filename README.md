@@ -4,7 +4,6 @@ Trabajo práctico de la materia Programación IV: aplicación completa de venta 
 
 ## Documentación del proyecto
 
-- [00-modo-de-trabajo.md](00-modo-de-trabajo.md) — cómo se trabaja este TP.
 - [01-requerimientos.md](01-requerimientos.md) — requerimientos funcionales extraídos de la consigna.
 - [02-sprints.md](02-sprints.md) — planificación por sprints y módulos.
 
