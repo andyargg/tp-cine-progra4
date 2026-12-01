@@ -66,6 +66,9 @@
             <th>Sala</th>
             <th>Inicio</th>
             <th>Precio</th>
+            <th>Estado</th>
+            <th>En espera</th>
+            <th></th>
           </tr>
         </thead>
         <tbody>
@@ -75,6 +78,26 @@
               <td>{{ nombreSala(funcion.sala_id) }}</td>
               <td>{{ funcion.inicio | date: 'EEE d/M HH:mm' }}</td>
               <td>${{ funcion.precio_base }}</td>
+              <td>
+                @if (funcion.cancelada) {
+                  <span class="cancelada" [title]="funcion.motivo_cancelacion ?? ''">Cancelada</span>
+                } @else {
+                  {{ funcion.publicada ? 'Publicada' : 'Oculta' }}
+                }
+              </td>
+              <td>{{ enEspera().get(funcion.id) ?? 0 }}</td>
+              <td>
+                @if (!funcion.cancelada) {
+                  <button
+                    type="button"
+                    class="peligro"
+                    [disabled]="cancelando() === funcion.id"
+                    (click)="cancelar(funcion)"
+                  >
+                    {{ cancelando() === funcion.id ? 'Cancelando...' : 'Cancelar' }}
+                  </button>
+                }
+              </td>
             </tr>
           }
         </tbody>

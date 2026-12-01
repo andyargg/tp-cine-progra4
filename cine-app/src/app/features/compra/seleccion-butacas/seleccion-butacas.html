@@ -36,6 +36,33 @@
       }
     </header>
 
+    @if (butacaTurno(); as butaca) {
+      <p class="aviso-espera aviso-espera--turno">
+        ¡Se liberó la butaca {{ butaca.fila }}{{ butaca.columna }} para vos! Tenés hasta las
+        {{ estadoEspera()!.expira_at | date: 'HH:mm' }} para comprarla; después pasa al siguiente de
+        la lista.
+      </p>
+    } @else if (estadoEspera()?.agotada) {
+      <div class="aviso-espera">
+        <strong>Función agotada.</strong>
+        @if (estadoEspera()!.estado === 'esperando') {
+          <span>Estás en la lista de espera, posición {{ estadoEspera()!.posicion }}.</span>
+          <button type="button" [disabled]="gestionandoEspera()" (click)="salirDeEspera()">
+            Salir de la lista
+          </button>
+        } @else if (estadoEspera()!.tiene_entrada) {
+          <span>Ya tenés entradas para esta función.</span>
+        } @else if (authService.usuarioActual()) {
+          <span>Anotate y te avisamos si alguien cancela.</span>
+          <button type="button" [disabled]="gestionandoEspera()" (click)="anotarseEnEspera()">
+            {{ gestionandoEspera() ? 'Anotando...' : 'Anotarme en la lista de espera' }}
+          </button>
+        } @else {
+          <span><a routerLink="/login">Iniciá sesión</a> para anotarte en la lista de espera.</span>
+        }
+      </div>
+    }
+
     <div class="leyenda">
       <span class="leyenda__item"><i class="normal"></i> Normal</span>
       <span class="leyenda__item"><i class="accesible"></i> Accesible</span>

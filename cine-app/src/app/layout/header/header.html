@@ -5,13 +5,20 @@
     <a routerLink="/peliculas">Cartelera</a>
 
     @if (authService.usuarioActual(); as usuario) {
-      @if (usuario.rol === 'admin') {
+      @if (authService.permisos().length > 0) {
         <a routerLink="/admin">Panel admin</a>
       }
       @if (usuario.rol === 'admin' || usuario.rol === 'empleado') {
         <a routerLink="/empleado/validar">Validar QR</a>
       }
       <a routerLink="/mis-peliculas">Mis películas</a>
+      <a routerLink="/propuestas">Proponer película</a>
+      <a routerLink="/notificaciones">
+        Notificaciones
+        @if (notificacionesService.noLeidas() > 0) {
+          <span class="badge">{{ notificacionesService.noLeidas() }}</span>
+        }
+      </a>
       <a routerLink="/perfil">{{ usuario.nombre }}</a>
       <button type="button" (click)="cerrarSesion()">Cerrar sesión</button>
     } @else {

@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { DatePipe } from '@angular/common';
+import { Router } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { SupabaseService } from '../../core/services/supabase.service';
 import { ComprasService } from '../../core/services/compras.service';
@@ -10,11 +11,12 @@ import { SalasService } from '../../core/services/salas.service';
 import { ButacasService } from '../../core/services/butacas.service';
 import { CandyBarService } from '../../core/services/candy-bar.service';
 import { RecompensasService } from '../../core/services/recompensas.service';
+import { ListaEsperaService } from '../../core/services/lista-espera.service';
 import { ToastService } from '../../core/services/toast.service';
 import { calcularEdad } from '../../core/utils/edad.util';
 import { generarCanjePdf, generarEntradaPdf } from '../../core/utils/entrada-pdf.util';
 import { mensajeDeError } from '../../core/utils/error.util';
-import { Canje, Compra, Recompensa } from '../../core/models/database.types';
+import { Canje, Compra, MiListaEspera, Recompensa } from '../../core/models/database.types';
 import { SelectorFecha } from '../../shared/selector-fecha/selector-fecha';
 
 type EstadoGuardado = 'inicial' | 'guardando' | 'guardado' | 'error';
@@ -37,7 +39,9 @@ export class Perfil {
   private readonly butacasService = inject(ButacasService);
   private readonly candyBarService = inject(CandyBarService);
   private readonly recompensasService = inject(RecompensasService);
+  private readonly listaEsperaService = inject(ListaEsperaService);
   private readonly toastService = inject(ToastService);
+  private readonly router = inject(Router);
 
   protected readonly usuario = this.authService.usuarioActual;
   protected readonly estado = signal<EstadoGuardado>('inicial');
@@ -46,6 +50,8 @@ export class Perfil {
   protected readonly recompensas = signal<Recompensa[]>([]);
   protected readonly misCanjes = signal<Canje[]>([]);
   protected readonly canjeando = signal<string | null>(null);
+  protected readonly misListasEspera = signal<MiListaEspera[]>([]);
+  protected readonly saliendoDeLista = signal<string | null>(null);
   protected readonly recompensasActivas = computed(() => this.recompensas().filter((r) => r.activa));
 
   protected readonly edad = computed(() => {
@@ -62,6 +68,37 @@ export class Perfil {
   constructor() {
     this.cargarCompras();
     this.cargarFidelizacion();
+    this.cargarListasEspera();
+  }
+
+  private async cargarListasEspera(): Promise<void> {
+    try {
+      this.misListasEspera.set(await this.listaEsperaService.listarMias());
+    } catch (err) {
+      this.toastService.error(mensajeDeError(err, 'No se pudieron cargar tus listas de espera.'));
+    }
+  }
+
+  async salirDeLista(lista: MiListaEspera): Promise<void> {
+    this.saliendoDeLista.set(lista.id);
+
+    try {
+      await this.listaEsperaService.salir(lista.id);
+      this.toastService.exito('Saliste de la lista de espera.');
+      await this.cargarListasEspera();
+    } catch (err) {
+      this.toastService.error(mensajeDeError(err, 'No se pudo salir de la lista de espera.'));
+    } finally {
+      this.saliendoDeLista.set(null);
+    }
+  }
+
+  protected turnoVigente(lista: MiListaEspera): boolean {
+    return lista.estado === 'notificado' && !!lista.expira_at && new Date(lista.expira_at) > new Date();
+  }
+
+  comprarTurno(lista: MiListaEspera): void {
+    this.router.navigate(['/funciones', lista.funcion_id, 'butacas']);
   }
 
   private async cargarCompras(): Promise<void> {
@@ -161,6 +198,24 @@ export class Perfil {
       this.toastService.error(mensajeDeError(err, 'No se pudo cancelar la compra.'));
     } finally {
       this.cancelando.set(null);
+    }
+  }
+
+  async reubicar(compra: Compra): Promise<void> {
+    try {
+      const entradas = await this.comprasService.listarEntradasDeCompra(compra.id);
+      const funcion = entradas.length > 0
+        ? await this.funcionesService.obtenerPorId(entradas[0].funcion_id)
+        : null;
+
+      if (!funcion) {
+        this.toastService.error('No se encontró la función de esta compra.');
+        return;
+      }
+
+      this.router.navigate(['/peliculas', funcion.pelicula_id], { queryParams: { reubicar: 1 } });
+    } catch (err) {
+      this.toastService.error(mensajeDeError(err, 'No se pudo abrir la reubicación.'));
     }
   }
 

@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { SupabaseService } from './supabase.service';
 import { LogsService } from './logs.service';
-import { Funcion } from '../models/database.types';
+import { Funcion, ResultadoCancelacionFuncion } from '../models/database.types';
 import { generarFechas, hayConflicto } from '../utils/funciones.util';
 
 interface CrearLoteInput {
@@ -31,6 +31,7 @@ export class FuncionesService {
       .select('*')
       .in('pelicula_id', peliculaIds)
       .eq('publicada', true)
+      .eq('cancelada', false)
       .gt('inicio', new Date().toISOString())
       .order('inicio');
 
@@ -86,6 +87,7 @@ export class FuncionesService {
     const { data: funcionesExistentes, error: errorFunciones } = await this.supabaseService.client
       .from('funciones')
       .select('sala_id, inicio, fin')
+      .eq('cancelada', false)
       .gte('inicio', desdeIso)
       .lte('inicio', hastaIso);
 
@@ -154,6 +156,23 @@ export class FuncionesService {
     }
 
     return { creadas: nuevasFunciones.length, fallidas };
+  }
+
+  async cancelar(funcionId: string, motivo: string): Promise<ResultadoCancelacionFuncion> {
+    const { data, error } = await this.supabaseService.client.rpc('cancelar_funcion', {
+      p_funcion_id: funcionId,
+      p_motivo: motivo,
+    });
+
+    if (error) throw error;
+
+    const resultado = data as ResultadoCancelacionFuncion;
+    return {
+      compras_acreditadas: Number(resultado.compras_acreditadas),
+      monto_acreditado: Number(resultado.monto_acreditado),
+      compras_anonimas: Number(resultado.compras_anonimas),
+      monto_anonimas: Number(resultado.monto_anonimas),
+    };
   }
 
   private async obtenerBufferMinutos(): Promise<number> {

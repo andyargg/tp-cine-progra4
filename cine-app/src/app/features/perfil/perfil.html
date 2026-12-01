@@ -71,8 +71,14 @@
                 compra.estado
               }}</span>
               <span class="compra__fecha">{{ compra.created_at | date: 'd/M/yy HH:mm' }}</span>
+              @if (compra.cancelada_por_cine) {
+                <span class="compra__cine">Cancelada por el cine: el monto pasó a tu crédito.</span>
+              }
             </div>
             <div class="compra__acciones">
+              @if (compra.cancelada_por_cine && u.credito_disponible > 0) {
+                <button type="button" (click)="reubicar(compra)">Reubicarme</button>
+              }
               @if (compra.estado !== 'cancelada') {
                 <button type="button" (click)="descargarEntrada(compra)">Descargar PDF</button>
               }
@@ -85,6 +91,45 @@
                   {{ cancelando() === compra.id ? 'Cancelando...' : 'Cancelar' }}
                 </button>
               }
+            </div>
+          </li>
+        }
+      </ul>
+    }
+
+    <h2>Mis listas de espera</h2>
+
+    @if (misListasEspera().length === 0) {
+      <p class="vacio">No estás anotado en ninguna lista de espera.</p>
+    } @else {
+      <ul class="compras">
+        @for (lista of misListasEspera(); track lista.id) {
+          <li class="compra">
+            <div>
+              <strong>{{ lista.pelicula_nombre }}</strong>
+              <span class="compra__fecha">{{ lista.inicio | date: 'EEE d/M HH:mm' }}</span>
+              @if (turnoVigente(lista)) {
+                <span class="compra__turno">
+                  ¡Es tu turno! Butaca {{ lista.butaca }} reservada hasta las
+                  {{ lista.expira_at | date: 'HH:mm' }}.
+                </span>
+              } @else if (lista.estado === 'esperando') {
+                <span class="compra__estado">Posición {{ lista.posicion }}</span>
+              } @else {
+                <span class="compra__estado">Tu turno venció</span>
+              }
+            </div>
+            <div class="compra__acciones">
+              @if (turnoVigente(lista)) {
+                <button type="button" (click)="comprarTurno(lista)">Comprar</button>
+              }
+              <button
+                type="button"
+                [disabled]="saliendoDeLista() === lista.id"
+                (click)="salirDeLista(lista)"
+              >
+                {{ saliendoDeLista() === lista.id ? 'Saliendo...' : 'Salir' }}
+              </button>
             </div>
           </li>
         }

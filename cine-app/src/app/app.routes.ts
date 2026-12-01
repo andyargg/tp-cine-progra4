@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 import { rolGuard } from './core/guards/rol.guard';
+import { permisoGuard } from './core/guards/permiso.guard';
 
 export const routes: Routes = [
   {
@@ -22,6 +23,18 @@ export const routes: Routes = [
     path: 'mis-peliculas',
     loadComponent: () =>
       import('./features/peliculas/mis-peliculas/mis-peliculas').then((m) => m.MisPeliculas),
+    canActivate: [authGuard],
+  },
+  {
+    path: 'propuestas',
+    loadComponent: () =>
+      import('./features/peliculas/propuestas/propuestas').then((m) => m.Propuestas),
+    canActivate: [authGuard],
+  },
+  {
+    path: 'notificaciones',
+    loadComponent: () =>
+      import('./features/notificaciones/notificaciones').then((m) => m.Notificaciones),
     canActivate: [authGuard],
   },
   {
@@ -48,43 +61,43 @@ export const routes: Routes = [
     path: 'admin',
     loadComponent: () =>
       import('./features/admin/dashboard-admin/dashboard-admin').then((m) => m.DashboardAdmin),
-    canActivate: [rolGuard(['admin'])],
+    canActivate: [permisoGuard('cualquiera')],
   },
   {
     path: 'admin/peliculas',
     loadComponent: () =>
       import('./features/admin/peliculas-admin/peliculas-admin').then((m) => m.PeliculasAdmin),
-    canActivate: [rolGuard(['admin'])],
+    canActivate: [permisoGuard('peliculas')],
   },
   {
     path: 'admin/peliculas/nueva',
     loadComponent: () =>
       import('./features/admin/pelicula-form/pelicula-form').then((m) => m.PeliculaForm),
-    canActivate: [rolGuard(['admin'])],
+    canActivate: [permisoGuard('peliculas')],
   },
   {
     path: 'admin/peliculas/:id/editar',
     loadComponent: () =>
       import('./features/admin/pelicula-form/pelicula-form').then((m) => m.PeliculaForm),
-    canActivate: [rolGuard(['admin'])],
+    canActivate: [permisoGuard('peliculas')],
   },
   {
     path: 'admin/salas',
     loadComponent: () =>
       import('./features/admin/salas-admin/salas-admin').then((m) => m.SalasAdmin),
-    canActivate: [rolGuard(['admin'])],
+    canActivate: [permisoGuard('salas')],
   },
   {
     path: 'admin/funciones',
     loadComponent: () =>
       import('./features/admin/funciones-admin/funciones-admin').then((m) => m.FuncionesAdmin),
-    canActivate: [rolGuard(['admin'])],
+    canActivate: [permisoGuard('funciones')],
   },
   {
     path: 'admin/candy-bar',
     loadComponent: () =>
       import('./features/admin/candy-bar-admin/candy-bar-admin').then((m) => m.CandyBarAdmin),
-    canActivate: [rolGuard(['admin'])],
+    canActivate: [permisoGuard('candy_bar')],
   },
   {
     path: 'admin/fidelizacion',
@@ -92,12 +105,23 @@ export const routes: Routes = [
       import('./features/admin/fidelizacion-admin/fidelizacion-admin').then(
         (m) => m.FidelizacionAdmin,
       ),
-    canActivate: [rolGuard(['admin'])],
+    canActivate: [permisoGuard('fidelizacion')],
   },
   {
     path: 'admin/reportes',
     loadComponent: () =>
       import('./features/admin/reportes-admin/reportes-admin').then((m) => m.ReportesAdmin),
+    canActivate: [permisoGuard('reportes')],
+  },
+  {
+    path: 'admin/propuestas',
+    loadComponent: () =>
+      import('./features/admin/propuestas-admin/propuestas-admin').then((m) => m.PropuestasAdmin),
+    canActivate: [permisoGuard('propuestas')],
+  },
+  {
+    path: 'admin/roles',
+    loadComponent: () => import('./features/admin/roles-admin/roles-admin').then((m) => m.RolesAdmin),
     canActivate: [rolGuard(['admin'])],
   },
   {

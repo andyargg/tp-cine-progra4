@@ -42,6 +42,7 @@ export class PeliculaDetalle {
   protected readonly authService = inject(AuthService);
 
   private readonly peliculaId = this.route.snapshot.paramMap.get('id')!;
+  protected readonly reubicando = this.route.snapshot.queryParamMap.get('reubicar') === '1';
 
   protected readonly cargando = signal(true);
   protected readonly pelicula = signal<PeliculaConGeneros | null>(null);
@@ -57,6 +58,7 @@ export class PeliculaDetalle {
   protected readonly estrellasOpciones = [1, 2, 3, 4, 5];
 
   constructor() {
+    if (this.reubicando) this.authService.refrescarUsuarioActual();
     this.cargar();
   }
 

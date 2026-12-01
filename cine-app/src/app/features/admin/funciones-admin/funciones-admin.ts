@@ -4,6 +4,7 @@ import { DatePipe } from '@angular/common';
 import { PeliculasService } from '../../../core/services/peliculas.service';
 import { FuncionesService } from '../../../core/services/funciones.service';
 import { SalasService } from '../../../core/services/salas.service';
+import { ListaEsperaService } from '../../../core/services/lista-espera.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { mensajeDeError } from '../../../core/utils/error.util';
 import { Funcion, PeliculaConGeneros, Sala } from '../../../core/models/database.types';
@@ -36,6 +37,7 @@ export class FuncionesAdmin {
   private readonly peliculasService = inject(PeliculasService);
   private readonly funcionesService = inject(FuncionesService);
   private readonly salasService = inject(SalasService);
+  private readonly listaEsperaService = inject(ListaEsperaService);
   private readonly toastService = inject(ToastService);
 
   protected readonly diasSemana = DIAS_SEMANA;
@@ -44,6 +46,8 @@ export class FuncionesAdmin {
   protected readonly proximas = signal<Funcion[]>([]);
   protected readonly cargando = signal(true);
   protected readonly creando = signal(false);
+  protected readonly cancelando = signal<string | null>(null);
+  protected readonly enEspera = signal<Map<string, number>>(new Map());
 
   protected readonly form = this.fb.group({
     peliculaId: ['', Validators.required],
@@ -83,10 +87,52 @@ export class FuncionesAdmin {
       this.peliculas.set(peliculas);
       this.salas.set(salas);
       this.proximas.set(proximas);
+      this.enEspera.set(await this.listaEsperaService.contarPorFuncion().catch(() => new Map()));
     } catch (err) {
       this.toastService.error(mensajeDeError(err, 'No se pudieron cargar las funciones.'));
     } finally {
       this.cargando.set(false);
+    }
+  }
+
+  async cancelar(funcion: Funcion): Promise<void> {
+    const descripcion = `"${this.nombrePelicula(funcion.pelicula_id)}" del ${new Date(funcion.inicio).toLocaleString('es-AR')}`;
+    const motivo = prompt(`Motivo de la cancelación de ${descripcion}:`);
+    if (motivo === null) return;
+
+    if (!motivo.trim()) {
+      this.toastService.error('Indicá el motivo de la cancelación.');
+      return;
+    }
+
+    if (
+      !confirm(
+        `Se cancelará ${descripcion}. Todas las entradas vendidas pasan a crédito y se avisa a los compradores. ¿Continuar?`,
+      )
+    ) {
+      return;
+    }
+
+    this.cancelando.set(funcion.id);
+
+    try {
+      const resultado = await this.funcionesService.cancelar(funcion.id, motivo.trim());
+
+      this.toastService.exito(
+        `Función cancelada. Se acreditaron $${resultado.monto_acreditado} a ${resultado.compras_acreditadas} compra(s).`,
+      );
+
+      if (resultado.compras_anonimas > 0) {
+        this.toastService.info(
+          `Hay ${resultado.compras_anonimas} compra(s) anónima(s) por $${resultado.monto_anonimas} que deben reembolsarse en boletería.`,
+        );
+      }
+
+      await this.cargar();
+    } catch (err) {
+      this.toastService.error(mensajeDeError(err, 'No se pudo cancelar la función.'));
+    } finally {
+      this.cancelando.set(null);
     }
   }
 

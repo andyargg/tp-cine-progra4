@@ -1,0 +1,33 @@
+<section class="notificaciones">
+  <h1>Notificaciones</h1>
+
+  @if (notificacionesService.pushDisponible) {
+    <div class="push">
+      <p>Activá las notificaciones push para enterarte aunque no tengas la app abierta.</p>
+      <button type="button" [disabled]="activandoPush()" (click)="activarPush()">
+        {{ activandoPush() ? 'Activando...' : 'Activar notificaciones push' }}
+      </button>
+    </div>
+  }
+
+  @if (cargando()) {
+    <p>Cargando...</p>
+  } @else if (notificaciones().length === 0) {
+    <p class="vacio">No tenés notificaciones.</p>
+  } @else {
+    <ul class="lista">
+      @for (notificacion of notificaciones(); track notificacion.id) {
+        <li class="item" [class.item--nueva]="!notificacion.leida">
+          <div class="item__cabecera">
+            <strong>{{ notificacion.titulo }}</strong>
+            <span class="fecha">{{ notificacion.created_at | date: 'd/M/yy HH:mm' }}</span>
+          </div>
+          <p>{{ notificacion.mensaje }}</p>
+          @if (notificacion.url) {
+            <button type="button" (click)="abrir(notificacion)">Ver</button>
+          }
+        </li>
+      }
+    </ul>
+  }
+</section>

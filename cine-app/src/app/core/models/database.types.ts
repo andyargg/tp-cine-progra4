@@ -19,6 +19,7 @@ export interface Usuario {
   puntos_acumulados: number;
   credito_disponible: number;
   cupon_bienvenida_usado: boolean;
+  rol_personalizado_id: string | null;
   created_at: string;
 }
 
@@ -69,6 +70,9 @@ export interface Funcion {
   fin: string;
   precio_base: number;
   publicada: boolean;
+  cancelada: boolean;
+  cancelada_at: string | null;
+  motivo_cancelacion: string | null;
   created_at: string;
 }
 
@@ -80,6 +84,7 @@ export interface Compra {
   credito_usado: number;
   total: number;
   qr_codigo: string | null;
+  cancelada_por_cine: boolean;
   created_at: string;
 }
 
@@ -203,4 +208,74 @@ export interface CandyMasVendido {
   producto_id: string | null;
   combo_id: string | null;
   cantidad: number;
+}
+
+export type EstadoPropuesta = 'pendiente' | 'aceptada' | 'rechazada';
+
+export interface PropuestaPelicula {
+  id: string;
+  usuario_id: string;
+  titulo: string;
+  descripcion: string;
+  motivo: string;
+  estado: EstadoPropuesta;
+  pelicula_id: string | null;
+  created_at: string;
+  resuelta_at: string | null;
+}
+
+export interface PropuestaConUsuario extends PropuestaPelicula {
+  autor_nombre: string | null;
+  autor_email: string | null;
+}
+
+export interface Notificacion {
+  id: string;
+  usuario_id: string;
+  titulo: string;
+  mensaje: string;
+  url: string | null;
+  leida: boolean;
+  created_at: string;
+}
+
+export interface ResultadoCancelacionFuncion {
+  compras_acreditadas: number;
+  monto_acreditado: number;
+  compras_anonimas: number;
+  monto_anonimas: number;
+}
+
+export type EstadoListaEspera =
+  | 'esperando'
+  | 'notificado'
+  | 'compro'
+  | 'vencido'
+  | 'baja'
+  | 'funcion_cancelada';
+
+export interface EstadoEsperaFuncion {
+  agotada: boolean;
+  tiene_entrada: boolean;
+  lista_id: string | null;
+  estado: EstadoListaEspera | null;
+  posicion: number | null;
+  butaca_id: string | null;
+  expira_at: string | null;
+}
+
+export interface MiListaEspera {
+  id: string;
+  funcion_id: string;
+  pelicula_nombre: string;
+  inicio: string;
+  estado: EstadoListaEspera;
+  posicion: number | null;
+  butaca: string | null;
+  expira_at: string | null;
+}
+
+export interface ListaEsperaPorFuncion {
+  funcion_id: string;
+  en_espera: number;
 }

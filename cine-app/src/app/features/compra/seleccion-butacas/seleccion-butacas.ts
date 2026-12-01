@@ -11,12 +11,14 @@ import { AuthService } from '../../../core/services/auth.service';
 import { SupabaseService } from '../../../core/services/supabase.service';
 import { CandyBarService } from '../../../core/services/candy-bar.service';
 import { ToastService } from '../../../core/services/toast.service';
+import { ListaEsperaService } from '../../../core/services/lista-espera.service';
 import { calcularPrecioVigente } from '../../../core/utils/funciones.util';
 import { generarEntradaPdf, ItemCandyBarPdf } from '../../../core/utils/entrada-pdf.util';
 import { mensajeDeError } from '../../../core/utils/error.util';
 import {
   Butaca,
   ComboConProductos,
+  EstadoEsperaFuncion,
   Funcion,
   PeliculaConGeneros,
   Producto,
@@ -49,6 +51,7 @@ export class SeleccionButacas implements OnDestroy {
   private readonly toastService = inject(ToastService);
   private readonly supabaseService = inject(SupabaseService);
   private readonly candyBarService = inject(CandyBarService);
+  private readonly listaEsperaService = inject(ListaEsperaService);
   protected readonly authService = inject(AuthService);
 
   private readonly funcionId = this.route.snapshot.paramMap.get('funcionId')!;
@@ -67,7 +70,7 @@ export class SeleccionButacas implements OnDestroy {
   protected readonly usarCuponBienvenida = signal(false);
   protected readonly codigoCupon = signal('');
   protected readonly confirmoVip = signal(false);
-  protected readonly usarCredito = signal(false);
+  protected readonly usarCredito = signal(this.route.snapshot.queryParamMap.get('credito') === '1');
   protected readonly recargoVip = signal(0);
   protected readonly procesando = signal(false);
   protected readonly compraConfirmada = signal<CompraConfirmada | null>(null);
@@ -77,6 +80,14 @@ export class SeleccionButacas implements OnDestroy {
   protected readonly combosCandy = signal<ComboConProductos[]>([]);
   protected readonly cantidadesProductos = signal<Map<string, number>>(new Map());
   protected readonly cantidadesCombos = signal<Map<string, number>>(new Map());
+  protected readonly estadoEspera = signal<EstadoEsperaFuncion | null>(null);
+  protected readonly gestionandoEspera = signal(false);
+
+  protected readonly butacaTurno = computed(() => {
+    const espera = this.estadoEspera();
+    if (espera?.estado !== 'notificado' || !espera.butaca_id) return null;
+    return this.butacas().find((b) => b.id === espera.butaca_id) ?? null;
+  });
 
   protected readonly filas = computed(() => {
     const porFila = new Map<string, Butaca[]>();
@@ -168,6 +179,7 @@ export class SeleccionButacas implements OnDestroy {
   );
 
   constructor() {
+    if (this.usarCredito()) this.authService.refrescarUsuarioActual();
     this.cargar();
   }
 
@@ -396,25 +408,63 @@ export class SeleccionButacas implements OnDestroy {
     }
   }
 
+  protected async anotarseEnEspera(): Promise<void> {
+    this.gestionandoEspera.set(true);
+
+    try {
+      const posicion = await this.listaEsperaService.anotarse(this.funcionId);
+      this.toastService.exito(
+        `Te anotamos en la lista de espera (posición ${posicion}). Te avisamos si se libera una butaca.`,
+      );
+      await this.actualizarEstadoOcupacion();
+    } catch (err) {
+      this.toastService.error(mensajeDeError(err, 'No se pudo anotarte en la lista de espera.'));
+    } finally {
+      this.gestionandoEspera.set(false);
+    }
+  }
+
+  protected async salirDeEspera(): Promise<void> {
+    const listaId = this.estadoEspera()?.lista_id;
+    if (!listaId) return;
+
+    this.gestionandoEspera.set(true);
+
+    try {
+      await this.listaEsperaService.salir(listaId);
+      this.toastService.exito('Saliste de la lista de espera.');
+      await this.actualizarEstadoOcupacion();
+    } catch (err) {
+      this.toastService.error(mensajeDeError(err, 'No se pudo salir de la lista de espera.'));
+    } finally {
+      this.gestionandoEspera.set(false);
+    }
+  }
+
   private async actualizarEstadoOcupacion(): Promise<void> {
-    const [vendidas, reservas] = await Promise.all([
+    const [vendidas, reservas, espera] = await Promise.all([
       this.butacasService.listarVendidas(this.funcionId),
       this.butacasService.listarReservasVigentes(this.funcionId),
+      this.listaEsperaService.estadoEnFuncion(this.funcionId).catch(() => null),
     ]);
 
     this.vendidas.set(vendidas);
-
-    const seleccionValida = [...this.seleccionadas()].filter((id) => !vendidas.has(id));
-    if (seleccionValida.length !== this.seleccionadas().size) {
-      this.seleccionadas.set(new Set(seleccionValida));
-    }
+    this.estadoEspera.set(espera);
+    const butacaDeMiTurno = espera?.estado === 'notificado' ? espera.butaca_id : null;
 
     const ajenas = new Map<string, string>();
     for (const reserva of reservas) {
-      if (reserva.session_id !== this.sessionId) {
+      if (reserva.session_id !== this.sessionId && reserva.butaca_id !== butacaDeMiTurno) {
         ajenas.set(reserva.butaca_id, reserva.session_id);
       }
     }
     this.reservasAjenas.set(ajenas);
+
+    const seleccionValida = [...this.seleccionadas()].filter(
+      (id) => !vendidas.has(id) && !ajenas.has(id),
+    );
+    if (seleccionValida.length !== this.seleccionadas().size) {
+      this.seleccionadas.set(new Set(seleccionValida));
+    }
   }
 }

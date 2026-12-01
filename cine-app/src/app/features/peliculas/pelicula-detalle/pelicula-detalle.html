@@ -48,6 +48,13 @@
   <section class="horarios-seccion">
     <h2>Horarios</h2>
 
+    @if (reubicando && authService.usuarioActual(); as usuario) {
+      <p class="aviso-reubicacion">
+        Elegí otra función para reubicarte. Tu crédito disponible (${{ usuario.credito_disponible }})
+        se aplica automáticamente al confirmar la compra.
+      </p>
+    }
+
     @if (horarios().length === 0) {
       <p class="vacio">Sin funciones programadas.</p>
     } @else {
@@ -60,7 +67,10 @@
                 {{ horario.ventaDesde | date: 'd/M HH:mm' }}
               </span>
             } @else {
-              <a [routerLink]="['/funciones', horario.funcion.id, 'butacas']">
+              <a
+                [routerLink]="['/funciones', horario.funcion.id, 'butacas']"
+                [queryParams]="reubicando ? { credito: 1 } : {}"
+              >
                 {{ horario.funcion.inicio | date: 'EEE d/M HH:mm' }} · {{ horario.nombreSala }} · ${{
                   horario.precioVigente
                 }}

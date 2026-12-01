@@ -1,0 +1,66 @@
+<section class="propuestas">
+  <h1>Proponé una película</h1>
+  <p class="intro">
+    ¿Hay una película que te gustaría ver en el cine y no está en cartelera? Contanos cuál y por
+    qué. Podés tener una propuesta pendiente a la vez.
+  </p>
+
+  @if (cargando()) {
+    <p>Cargando...</p>
+  } @else if (errorCarga()) {
+    <p class="mensaje mensaje--error">No pudimos cargar tus propuestas.</p>
+    <button type="button" (click)="cargar()">Reintentar</button>
+  } @else if (tienePendiente()) {
+    <p class="mensaje mensaje--info">
+      Ya tenés una propuesta en revisión. Cuando la resolvamos vas a poder enviar otra.
+    </p>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="enviar()" novalidate>
+      <label>
+        Título
+        <input type="text" formControlName="titulo" maxlength="150" />
+      </label>
+      @if (mostrarError('titulo')) {
+        <p class="mensaje mensaje--error">Ingresá el título de la película.</p>
+      }
+
+      <label>
+        Descripción
+        <textarea formControlName="descripcion" rows="3" maxlength="1000"></textarea>
+      </label>
+      @if (mostrarError('descripcion')) {
+        <p class="mensaje mensaje--error">Contanos de qué trata la película.</p>
+      }
+
+      <label>
+        ¿Por qué la querés ver en el cine?
+        <textarea formControlName="motivo" rows="3" maxlength="1000"></textarea>
+      </label>
+      @if (mostrarError('motivo')) {
+        <p class="mensaje mensaje--error">Contanos por qué la proponés.</p>
+      }
+
+      <button type="submit" [disabled]="enviando()">
+        {{ enviando() ? 'Enviando...' : 'Enviar propuesta' }}
+      </button>
+    </form>
+  }
+
+  <h2>Mis propuestas</h2>
+
+  @if (!cargando() && !errorCarga() && misPropuestas().length === 0) {
+    <p class="vacio">Todavía no propusiste ninguna película.</p>
+  } @else {
+    <ul class="lista">
+      @for (propuesta of misPropuestas(); track propuesta.id) {
+        <li class="item">
+          <div>
+            <strong>{{ propuesta.titulo }}</strong>
+            <span class="fecha">{{ propuesta.created_at | date: 'd/M/yy' }}</span>
+          </div>
+          <span class="estado estado--{{ propuesta.estado }}">{{ propuesta.estado }}</span>
+        </li>
+      }
+    </ul>
+  }
+</section>

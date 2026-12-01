@@ -7,6 +7,7 @@ import {
 } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { PeliculasService } from '../../../core/services/peliculas.service';
+import { PropuestasService } from '../../../core/services/propuestas.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { mensajeDeError } from '../../../core/utils/error.util';
 import { FormatoPelicula, Genero } from '../../../core/models/database.types';
@@ -22,6 +23,7 @@ import { SelectorFecha } from '../../../shared/selector-fecha/selector-fecha';
 export class PeliculaForm {
   private readonly fb = inject(FormBuilder);
   private readonly peliculasService = inject(PeliculasService);
+  private readonly propuestasService = inject(PropuestasService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly toastService = inject(ToastService);
@@ -30,8 +32,10 @@ export class PeliculaForm {
   protected readonly cargando = signal(true);
   protected readonly guardando = signal(false);
   protected readonly esEdicion = signal(false);
+  protected readonly propuestaTitulo = signal<string | null>(null);
 
   private peliculaId: string | null = null;
+  private propuestaId: string | null = null;
 
   protected readonly form = this.fb.group({
     nombre: ['', Validators.required],
@@ -88,9 +92,32 @@ export class PeliculaForm {
           this.generosArray.at(i).setValue(idsSeleccionados.has(genero.id)),
         );
       }
+    } else {
+      await this.precargarPropuesta(this.route.snapshot.queryParamMap.get('propuesta'));
     }
 
     this.cargando.set(false);
+  }
+
+  private async precargarPropuesta(propuestaId: string | null): Promise<void> {
+    if (!propuestaId) return;
+
+    try {
+      const propuesta = await this.propuestasService.obtenerPorId(propuestaId);
+
+      if (!propuesta || propuesta.estado !== 'pendiente') {
+        this.toastService.error('La propuesta ya fue resuelta o no existe.');
+        this.router.navigateByUrl('/admin/propuestas');
+        return;
+      }
+
+      this.propuestaId = propuesta.id;
+      this.propuestaTitulo.set(propuesta.titulo);
+      this.form.patchValue({ nombre: propuesta.titulo, sinopsis: propuesta.descripcion });
+    } catch (err) {
+      this.toastService.error(mensajeDeError(err, 'No se pudo cargar la propuesta.'));
+      this.router.navigateByUrl('/admin/propuestas');
+    }
   }
 
   private diasDePreventa(estreno: string | null, apertura: string | null): number {
@@ -152,7 +179,28 @@ export class PeliculaForm {
       if (this.peliculaId) {
         await this.peliculasService.actualizar(this.peliculaId, datos, generoIds);
       } else {
-        await this.peliculasService.crear(datos, generoIds);
+        if (this.propuestaId) {
+          const propuesta = await this.propuestasService.obtenerPorId(this.propuestaId);
+          if (!propuesta || propuesta.estado !== 'pendiente') {
+            this.toastService.error('La propuesta ya fue resuelta por otro administrador.');
+            this.router.navigateByUrl('/admin/propuestas');
+            return;
+          }
+        }
+
+        const nuevaId = await this.peliculasService.crear(datos, generoIds);
+
+        if (this.propuestaId) {
+          try {
+            await this.propuestasService.aceptar(this.propuestaId, nuevaId);
+          } catch (err) {
+            this.toastService.error(
+              mensajeDeError(err, 'La película se creó pero no se pudo marcar la propuesta como aceptada.'),
+            );
+            this.router.navigate(['/admin/peliculas', nuevaId, 'editar']);
+            return;
+          }
+        }
       }
 
       this.toastService.exito(`"${datos.nombre}" guardada.`);

@@ -1,0 +1,110 @@
+<section class="admin">
+  <h1>Roles</h1>
+  <p class="intro">
+    Creá roles que den acceso solo a algunas secciones del panel y asignáselos a usuarios. El rol
+    base del usuario (cliente o empleado) no cambia.
+  </p>
+
+  <form [formGroup]="form" (ngSubmit)="crear()" novalidate class="tarjeta">
+    <h2>Nuevo rol</h2>
+    <label>
+      Nombre
+      <input type="text" formControlName="nombre" maxlength="50" placeholder="Ej: Analista de reportes" />
+    </label>
+
+    <fieldset formArrayName="permisos">
+      <legend>Secciones a las que accede</legend>
+      @for (permiso of permisosDisponibles; track permiso.valor; let i = $index) {
+        <label class="checkbox">
+          <input type="checkbox" [formControlName]="i" />
+          {{ permiso.etiqueta }}
+        </label>
+      }
+    </fieldset>
+
+    <button type="submit" [disabled]="creando()">{{ creando() ? 'Creando...' : 'Crear rol' }}</button>
+  </form>
+
+  @if (cargando()) {
+    <p>Cargando...</p>
+  } @else {
+    <h2>Roles creados</h2>
+
+    @if (roles().length === 0) {
+      <p class="vacio">Todavía no hay roles personalizados.</p>
+    } @else {
+      <ul class="roles">
+        @for (rol of roles(); track rol.id) {
+          <li class="tarjeta">
+            <div class="rol__cabecera">
+              <strong>{{ rol.nombre }}</strong>
+              <button
+                type="button"
+                class="peligro"
+                [disabled]="guardando() === rol.id"
+                (click)="eliminar(rol)"
+              >
+                Eliminar
+              </button>
+            </div>
+            <div class="rol__permisos">
+              @for (permiso of permisosDisponibles; track permiso.valor) {
+                <label class="checkbox">
+                  <input
+                    type="checkbox"
+                    [checked]="rol.permisos.includes(permiso.valor)"
+                    [disabled]="guardando() === rol.id"
+                    (change)="alternarPermiso(rol, permiso.valor, $event)"
+                  />
+                  {{ permiso.etiqueta }}
+                </label>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+    }
+
+    <h2>Asignar roles a usuarios</h2>
+
+    @if (usuarios().length === 0) {
+      <p class="vacio">No hay usuarios para asignar.</p>
+    } @else {
+      <div class="tabla-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Usuario</th>
+              <th>Rol base</th>
+              <th>Rol personalizado</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (usuario of usuarios(); track usuario.id) {
+              <tr>
+                <td>
+                  {{ usuario.nombre }} {{ usuario.apellido }}
+                  <span class="email">{{ usuario.email }}</span>
+                </td>
+                <td>{{ usuario.rol }}</td>
+                <td>
+                  <select
+                    [disabled]="guardando() === usuario.id"
+                    (change)="asignar(usuario, $event)"
+                  >
+                    <option value="" [selected]="!usuario.rol_personalizado_id">Ninguno</option>
+                    @for (rol of roles(); track rol.id) {
+                      <option [value]="rol.id" [selected]="usuario.rol_personalizado_id === rol.id">
+                        {{ rol.nombre }}
+                      </option>
+                    }
+                  </select>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+</section>

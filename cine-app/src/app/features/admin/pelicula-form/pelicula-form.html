@@ -1,6 +1,13 @@
 <section class="form-card">
   <h1>{{ esEdicion() ? 'Editar película' : 'Nueva película' }}</h1>
 
+  @if (propuestaTitulo(); as titulo) {
+    <p class="aviso-propuesta">
+      Creando la película a partir de la propuesta "{{ titulo }}". Al guardar, la propuesta queda
+      aceptada.
+    </p>
+  }
+
   @if (cargando()) {
     <p>Cargando...</p>
   } @else {

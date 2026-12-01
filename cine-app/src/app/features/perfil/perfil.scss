@@ -141,3 +141,18 @@ h2 {
   padding: var(--space-1) var(--space-2);
   font-size: 0.85rem;
 }
+
+.compra__cine {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--color-danger);
+  font-size: 0.85rem;
+}
+
+.compra__turno {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--color-success);
+  font-size: 0.85rem;
+  font-weight: 600;
+}

@@ -1,0 +1,80 @@
+<section class="admin">
+  <h1>Propuestas de películas</h1>
+
+  @if (cargando()) {
+    <p>Cargando...</p>
+  } @else {
+    <h2>Pendientes ({{ pendientes().length }})</h2>
+
+    @if (pendientes().length === 0) {
+      <p class="vacio">No hay propuestas pendientes.</p>
+    } @else {
+      <ul class="lista">
+        @for (propuesta of pendientes(); track propuesta.id) {
+          <li class="propuesta">
+            <h3>{{ propuesta.titulo }}</h3>
+            <p class="meta">{{ autor(propuesta) }} · {{ propuesta.created_at | date: 'd/M/yy HH:mm' }}</p>
+            <p><strong>Descripción:</strong> {{ propuesta.descripcion }}</p>
+            <p><strong>Por qué:</strong> {{ propuesta.motivo }}</p>
+            <div class="acciones">
+              @if (puedeCrearPeliculas()) {
+                <button
+                  type="button"
+                  [disabled]="procesando() === propuesta.id"
+                  (click)="aceptar(propuesta)"
+                >
+                  Aceptar y crear película
+                </button>
+              }
+              <button
+                type="button"
+                class="secundario"
+                [disabled]="procesando() === propuesta.id"
+                (click)="rechazar(propuesta)"
+              >
+                {{ procesando() === propuesta.id ? 'Rechazando...' : 'Rechazar' }}
+              </button>
+            </div>
+          </li>
+        }
+      </ul>
+    }
+
+    <h2>Resueltas</h2>
+
+    @if (resueltas().length === 0) {
+      <p class="vacio">Todavía no se resolvió ninguna propuesta.</p>
+    } @else {
+      <div class="tabla-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Título</th>
+              <th>Propuesta por</th>
+              <th>Estado</th>
+              <th>Resuelta</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (propuesta of resueltas(); track propuesta.id) {
+              <tr>
+                <td>
+                  @if (propuesta.pelicula_id) {
+                    <a [routerLink]="['/admin/peliculas', propuesta.pelicula_id, 'editar']">{{
+                      propuesta.titulo
+                    }}</a>
+                  } @else {
+                    {{ propuesta.titulo }}
+                  }
+                </td>
+                <td>{{ autor(propuesta) }}</td>
+                <td class="estado estado--{{ propuesta.estado }}">{{ propuesta.estado }}</td>
+                <td>{{ propuesta.resuelta_at | date: 'd/M/yy' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+</section>
